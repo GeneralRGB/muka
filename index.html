@@ -103,7 +103,7 @@ function updateNotificationButton(){
   controls.hidden=typeof tg?.requestWriteAccess!=='function'
   const allowed=notificationsAllowed??tg?.initDataUnsafe?.user?.allows_write_to_pm===true
   controls.querySelector('button').hidden=allowed
-  if(allowed)$('#permission-note').textContent='Бот может сообщать о задержке или отмене заказа.'
+  if(allowed)$('#permission-note').textContent='Бот может сообщать об изменениях статуса заказа.'
 }
 function askForNotifications(){
   tg?.requestWriteAccess?.(allowed=>{
