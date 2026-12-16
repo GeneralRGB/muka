@@ -451,14 +451,14 @@ function render(){
   clearTimeout(timer)
   $('nav').innerHTML=[['Собрать',1],['Меню',2],[cartLabel(),3],['Заказы',5]].map(([label,i])=>`<button type="button" data-page="${i}" class="${page===i?'on':''}" onclick="${i===1?'start()':'go('+i+')'}">${label}</button>`).join('')
   let view=''
-  if(page===1)view=scene('Привет, я Бисти! Что приготовим?','hi',parts())+'<div id=choices></div><div id=sum></div>'
+  if(page===1)view=scene('Привет, я Мокка! Что приготовим?','hi',parts())+'<div id=choices></div><div id=sum></div>'
   if(page===2)view='<h2>Готовые блюда</h2><section class="menu-comment"><svg viewBox="0 0 208 210" aria-hidden="true">'+dog()+'</svg><p id="menu-line" aria-live="polite">Что подать к завтраку?</p></section>'+grid(R.map(([name,a,desc],i)=>`<article>${pic(a)}<b>${name}</b><small>${desc}</small><div class=r><b>${cost(a)} ₽</b><div class="menu-stepper">${menuStepper(i)}</div></div></article>`))
   if(page===3)view=cart()
   const lastOrder=telegramMode?confirmation:d.order
   if(page===4&&lastOrder)view=scene(lastOrder.pack?'Упакую твой завтрак!':'Подам завтрак на подносе!','happy',[])+(lastOrder.id?'<h2>Заказ №'+lastOrder.id+' оформлен</h2>':'<h2>Демозаказ оформлен</h2>')+'<section>'+lastOrder.when.replace('T',' · ')+' · '+names[lastOrder.pack]+'<p>Итого '+lastOrder.total+' ₽</p><small>'+(telegramMode?'Статус можно проверить в разделе «Заказы».':lastOrder.id?'Заказ виден на локальном экране кухни.':'Заказ не отправлен в кафе.')+'</small></section>'+B('Мои заказы','go(5)')+B('Собрать ещё','start()','a')
   if(page===5)view='<h2>Заказы</h2>'+(telegramMode?
     '<section id="telegram-notifications" hidden>'+B('Разрешить сообщения о заказе','askForNotifications()','a')+
-    '<small id="permission-note" role="status">Бисти сможет написать, если заказ задерживается или отменён.</small></section>':'')+
+    '<small id="permission-note" role="status">Мокка сможет написать, если заказ задерживается или отменён.</small></section>':'')+
     '<p id="guest-order-notice" role="status"></p><div id="guest-order-list"></div>'
   $('main').innerHTML=view
   if(page===5){
