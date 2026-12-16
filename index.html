@@ -329,7 +329,7 @@ function cart(){
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
-const orderStatusLabels={new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',demo:'Демозаказ'}
+const orderStatusLabels={new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',cancelled:'Отменён кухней',demo:'Демозаказ'}
 let orderPoll, refreshingOrders=false
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
 
@@ -345,17 +345,18 @@ function orderCard(order){
   return `<section class="guest-order"><div class=r><b>${title}</b><span role="status">${orderStatusLabels[order.status]??'Статус недоступен'}</span></div>
     <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
     ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
-    <b>Итого ${escapeText(order.total)} ₽</b></section>`
+    ${order.cancelReason?`<p>Причина отмены: ${escapeText(order.cancelReason)}</p>`:''}
+    <b>${order.status==='cancelled'?'Сумма заказа':'Итого'} ${escapeText(order.total)} ₽</b></section>`
 }
 
 function updateOrderView(){
   const target=$('#guest-order-list')
   if(!target)return
   const orders=telegramMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
-  const current=orders.filter(order=>order.id&&order.status!=='ready')
+  const current=orders.filter(order=>order.id&&['new','accepted'].includes(order.status))
   const history=orders.filter(order=>!current.includes(order))
   const html='<h3>Текущие</h3>'+(current.map(orderCard).join('')||'<p>Активных заказов нет.</p>')+
-    '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||'<p>Здесь появятся готовые и пробные заказы.</p>')
+    '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||'<p>Здесь появятся готовые, отменённые и пробные заказы.</p>')
   if(target.dataset.rendered!==html){
     target.innerHTML=html
     target.dataset.rendered=html
