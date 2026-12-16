@@ -1,0 +1,208 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Мука</title><style>
+*{box-sizing:border-box}html{background:#e8e7da;font:15px system-ui;color:#343d28}body{max-width:440px;margin:auto;background:#faf7ef;padding:0 16px 110px;min-height:100vh;box-shadow:0 0 60px #5432}header,nav,.r,.tabs{display:flex;align-items:center;justify-content:space-between;gap:6px}header{height:68px;font-size:13px}strong,h2{font-family:ui-rounded, "SF Pro Rounded", system-ui, sans-serif}strong{font-size:36px;letter-spacing:-2px}button,input,select{font:inherit;color:inherit;background:#eeeada;border:none;padding:11px;border-radius:14px;max-width:100%}button{cursor:pointer;font-weight:600;transition:.2s}button:active{transform:scale(.94)}.m,.a,input:not([type=checkbox]){width:100%;margin:5px 0;padding:15px}.m{background:#343d28;color:white}.a,.on{background:#c7ce9b}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}article,section{background:#fffdf8;padding:13px;border-radius:20px;box-shadow:0 4px 14px #6431}section{margin:9px 0}article{display:flex;flex-direction:column;gap:7px;position:relative}article .r{margin-top:auto}small,p{color:#795b42;line-height:1.45}nav{position:fixed;bottom:0;background:#fffdf8;width:100%;max-width:440px;margin-left:-16px;padding:12px 6px max(14px,env(safe-area-inset-bottom));box-shadow:0 -4px 16px #5431;z-index:5}nav button,.l{font-size:11px;padding:6px;background:none}nav svg{display:block;width:24px;margin:auto auto 4px}.l{font-size:13px;text-decoration:underline}.tabs{overflow:auto;padding:10px 0;scrollbar-width:none}.tabs button{white-space:nowrap;font-size:13px}.pic{height:90px;width:100%}.heart{position:absolute;right:2px;top:0;background:none;color:#aa523b;font-size:21px;padding:6px}.scene{position:relative;background:repeating-linear-gradient(90deg,#ffffff33 0 2px,transparent 2px 40px),#dfe3bf;border-radius:26px;overflow:hidden}.scene svg{display:block;width:100%}aside{position:absolute;top:5%;right:4%;width:46%;padding:12px;background:#fffdf8;border-radius:18px 18px 18px 2px;font:bold 16px/1.26 ui-rounded, "SF Pro Rounded", system-ui, sans-serif}.bill{position:sticky;bottom:84px;z-index:3}svg g:not([transform]),svg path,svg rect{transform-origin:center;transform-box:fill-box}
+@keyframes tilt{to{transform:rotate(12deg)}}@keyframes blink{47%,53%{transform:none}50%{transform:scaleY(.08)}}@keyframes up{to{transform:translateY(-5px)}}@keyframes wave{to{transform:translate(-12px,-24px) rotate(-35deg)}}@keyframes fly{0%,55%{transform:translate(var(--x),var(--y)) scale(.6)}}@keyframes steam{to{opacity:0;transform:translateY(-24px)}}@keyframes door{to{transform:scaleY(.08)}}.tail,.ears,.think .head{animation:tilt 1.4s infinite alternate}.head,.happy,.show .paw{animation:up 2s infinite alternate}.eyes{animation:blink 4s infinite}.sleep .eyes{transform:scaleY(.09);animation:none}.sleep .head{transform:translateY(12px);animation:none}.wow .eyes{animation:none;transform:scale(1.3)}:is(.hi,.bye,.add,.pack,.brew,.cook) .paw{animation:wave .35s infinite alternate}.cook .paw{animation-duration:.16s}.happy{animation-duration:.2s}.off *{animation:none!important;transition:none!important}
+@media(max-height:730px){.scene svg{max-height:245px}aside{font-size:14px}}.grid .r button{padding:7px}.grid .r{gap:3px}html{height:100%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#f6f1dc,#d8dcc2)}body{width:min(100vw,430px);height:100dvh;min-height:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;overflow:hidden}header{flex:none;padding:0 16px;height:58px}main{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;padding:0 14px 18px;overflow-wrap:anywhere}nav{position:static;margin:0;flex:none;gap:0}nav button{min-width:0}button,select,summary{min-height:42px;touch-action:manipulation}summary{cursor:pointer;padding:10px 0;font-weight:600}select{width:100%;margin:6px 0}input,select{font-size:16px}article select{font-size:14px}.bill{bottom:-18px;background:#faf7ef;padding:5px 0 14px}#sum{display:flex;align-items:center}#choices .tabs{position:sticky;top:var(--scene);background:#faf7ef;z-index:1}.grid .r button{min-width:34px}.grid article{padding:10px}.grid .r{font-size:14px}.grid .pic{height:78px}.scene{height:var(--scene)}:root{--scene:min(76vw,34dvh,310px)}.scene svg{height:100%;max-height:none}aside{font-size:clamp(13px,1.9dvh,16px)}.happy .tail{animation-duration:.12s}section label{line-height:2}.grid button{font-size:14px}small{font-size:13px}progress{width:100%;accent-color:#707d48}header button{min-width:42px}.scene+.m{margin-top:14px}
+@media(min-width:431px){body{width:min(410px,50dvh);min-width:320px;height:min(94dvh,852px);border-radius:34px;outline:6px solid #343d28;box-shadow:0 20px 60px #343d2844}}
+@media(max-width:365px),(min-width:431px) and (max-height:730px){nav button{font-size:10px;padding:4px}.grid .r{font-size:12px}.grid .r button{min-width:28px}.grid article{padding:7px}aside{font-size:13px;padding:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main:has(#choices){display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}#choices{display:flex;flex-direction:column;min-height:0;flex:1}#choices .tabs{position:static;flex:none}#choices .grid{overflow:auto;scrollbar-width:none;padding-bottom:8px;align-content:start}#sum{position:static;padding:3px 0;flex:none}#sum .l{white-space:nowrap}main:has(#choices) .scene{height:min(30dvh,285px)}.scene svg{background:linear-gradient(#dfe3bf 54.8%,#d7a366 54.8%)}.scene aside{font-size:15px}main:has(#choices) .scene aside{font-size:14px}.grid .r button{flex-shrink:0}@media(max-height:740px){main:has(#choices) .scene{height:25dvh}main:has(#choices) .scene aside{font-size:12px;padding:7px}.grid .pic{height:60px}}
+html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-weight:900;letter-spacing:-1.6px;font-size:33px}h2{font-weight:800;letter-spacing:-.6px}aside{font-weight:650;line-height:1.28;letter-spacing:-.2px;text-wrap:pretty}button{font-weight:650}.ears{animation-duration:2.5s}@media(max-height:740px){.scene aside{font-size:13px}}nav button{font-size:14px;flex:1;min-height:44px}.cart-item .pic{width:90px;flex:none}.cart-item .r>div{flex:1}.cart-item .r>.r{flex:none}.bill small{display:block;text-align:center}button:disabled{opacity:.55;cursor:default}#sum{min-height:40px}form .tabs{flex-wrap:wrap}form .tabs button{flex:1}header strong{cursor:pointer}.menu-stepper{display:flex;align-items:center;gap:4px;padding:2px;background:#eeeddd;border-radius:14px}.grid .menu-stepper button{min-width:36px;min-height:40px;padding:4px;font-size:20px;line-height:1;background:#c7ce9b}.menu-stepper output{min-width:1em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.menu-stepper .step-minus{background:transparent}</style><header><strong onclick="start()">Мука</strong>Ильинские Луга</header><main></main><nav></nav><script>
+const $=s=>document.querySelector(s)
+let tg=window.Telegram?.WebApp
+function connectTelegram(){tg=window.Telegram?.WebApp;tg?.ready?.();tg?.expand?.()}
+if(tg)connectTelegram()
+else if(location.protocol==='https:'){
+  const sdk=document.createElement('script')
+  sdk.src='https://telegram.org/js/telegram-web-app.js'
+  sdk.onload=connectTelegram
+  document.head.append(sdk)
+}
+let d={}
+try{d=JSON.parse(localStorage.mukaSimple)||{}}catch{}
+d.bag??=[]
+let page=1,t=0,q=d.recipe||{},timer,turn=0
+function save(){d.recipe=q;try{localStorage.mukaSimple=JSON.stringify(d)}catch{}}
+const config={names:'Скрембл из двух яиц|Глазунья из двух яиц|Омлет|Сырники|Мини-панкейки|Французский круассан|Бекон|Сосиска|Слабосолёная форель|Курица|Ветчина|Шампиньоны|Томаты|Фасоль в томатном соусе|Авокадо|Свежая зелень|Сыр|Огурцы|Два тоста|Багет|Круассан|Сметана|Малиновое конфи|Шоколад|Солёная карамель|Мёд|Сливочный сыр|Банан'.split('|'),prices:[190,170,220,390,290,150,110,120,190,140,100,80,60,70,150,40,80,50,60,70,150,50,70,70,70,60,80,60],grams:[120,110,140,180,150,80,40,70,40,80,50,50,60,70,60,15,30,50,60,70,80,30,30,30,30,30,30,50]}
+const {names:N,prices:P,grams:W}=config
+const drinkGroups=[
+ [['Эспрессо',30,150]], [['Двойной эспрессо',60,210]],
+ [['Американо',200,190],['Американо',300,230]],
+ [['Капучино',300,270],['Капучино',400,320]],
+ [['Латте',300,280],['Латте',400,330]],
+ [['Раф',300,330],['Раф',400,380]],
+ [['Мокка',300,320],['Мокка',400,370]],
+ [['Флэт уайт',200,280],['Флэт уайт',300,310]],
+ [['Бамбл · апельсин',300,350],['Бамбл · апельсин',400,400],['Бамбл · гранат',300,350],['Бамбл · гранат',400,400]]
+].map(a=>a.map(([name,vol,price])=>{W.push(vol);P.push(price);return N.push(name)-1}))
+const cost=a=>a.reduce((s,i)=>s+P[i],0),list=a=>a.map(i=>N[i]+(i>=28?' '+W[i]+' мл':'')).join(', '),parts=()=>Object.keys(q).flatMap(i=>Array(q[i]).fill(+i))
+const R=[['Английский завтрак',[1,6,7,12,13,18],'Хрустящие тосты, бекон и глазунья с фасолью'],['Скрембл с тостами',[0,18],'Нежные яйца на горячих тостах'],['Сырники с топпингом',[3,22],'Творожные, с малиновым конфи'],['Мини-панкейки',[4,25],'Пышная стопка с мёдом'],['Круассан с форелью',[5,8,26],'Слабосолёная рыба и сливочный сыр'],...['шоколадом','малиной и шоколадом','бананом и шоколадом'].map((n,i)=>['Круассан с '+n,[5,23,...[[],[22],[27]][i]],'Слоёное тесто и тёплая начинка'])]
+const E=(x,y,r,h,f)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${f}"/>`,D=(a,f)=>`<path d="${a}" fill="${f}"/>`,G=(x,y,s,b)=>`<g transform="translate(${x} ${y}) scale(${s})">${b}</g>`,rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),milk='#fff9e7',gold='#eba648',brown='#884625',dark='#38261e'
+function food(i){
+let b=''
+if(i===5||i===20)b=D('M5 61Q8 14 50 17Q91 13 96 61L72 48H30Z','#bc6529')+rep(5,j=>`<g transform="translate(${14+j*18} ${[49,37,32,37,49][j]}) rotate(${j*27-54})">${D('M-14 -14Q0 -22 14 -14L9 16Q0 21 -9 16Z',gold)+D('M-12 -10Q0 -18 12 -11Q-2 -12 -9 4Z','#ffe09a')}</g>`)
+else if(i>=28)b=N[i].startsWith('Бамбл')?D('M27 8H73L68 68H33Z','#ffb627')+E(50,9,23,6,'#ffe293'):E(78,39,17,14,milk)+E(80,39,9,8,'#d7c49c')+D('M12 25Q15 70 46 68Q78 69 80 25Z','#ede0ca')+E(46,25,34,16,milk)+E(46,25,29,12,i>=42?'#be8136':brown)+(i>=32?D('M46 34Q18 19 39 18L46 22Q68 10 60 24Z',milk):'')
+else if(i===1)b=rep(2,j=>E(33+j*34,30+j*16,31,23,'white')+E(32+j*35,28+j*16,13,12,'#ffb116')+E(28+j*35,24+j*16,4,3,'#ffe59c'))
+else if(i===0||i===13)b=rep(24,j=>E(20+j%6*12+6*Math.sin(j*3.6),20+Math.floor(j/6)*11+5*Math.cos(j*2.7),10,i?5:9,(i?['#a44125','#dd7445']:['#ffc23f','#ffe182','#ffcf59'])[(j*7+Math.floor(j/6))%(i?2:3)]))
+else if([2,3,4,7,10,12,17,27].includes(i))b=rep(i===2?1:3,j=>{let f=({12:'#e25236',17:'#679445',10:'#de8a78',7:'#b7532d',27:'#ffe69b'})[i]||gold,x=i===4?50:30+j*20,y=i===4?52-j*13:29+j%2*20,r=i===2?47:i===7?29:i===4?39:21;return E(x,y+5,r,16,brown)+E(x,y,r,16,f)+E(x,y-2,r-5,11,i===17?'#dce8ab':'#fff4ba70')})
+else if(i>=21)b=E(50,40,37,27,milk)+E(50,37,31,21,['#efe5d2','#ac2040','#582f21','#c57b36','#eda526','#fff'][i-21])+D('M28 37Q37 18 63 26Q42 26 28 37','#ffffff99')
+else if([6,8,9,19].includes(i))b=rep(3,j=>G(10,9+j*18,1,D('M0 5Q17 -3 40 4T80 3V17Q62 24 40 17T0 19Z',i===6?'#ad4127':i===8?'#fa8960':gold)+D('M0 8Q18 0 44 8T80 6V12Q62 18 40 12T0 14Z','#ffdaa6')))
+else if(i===18||i===16)b=rep(2,j=>G(6+j*27,6+j*10,1,'<rect width="56" height="51" rx="10" fill="'+(i===16?gold:brown)+'"/><rect x="5" y="5" width="46" height="41" rx="7" fill="#ffda83"/>'+E(20,18,4,4,gold)))
+else b=rep(3,j=>G(2+j*24,9+j%2*13,.72,i===11?D('M16 66L20 34H0A30 30 0 0 1 60 34H38L44 66Z','#b08866'):E(30,34,29,34,'#578044')+E(30,34,23,29,'#bcd467')+E(30,44,13,13,i===14?brown:'#648338')))
+return E(50,62,41,9,'#74451e22')+b}
+
+let serial=0
+function dog(){
+const id='fur'+ ++serial,fur='url(#'+id+')',ivory='#fff6e3',edge='#dfaa72'
+const pair=f=>f+'<g transform="translate(206 0) scale(-1 1)">'+f+'</g>'
+return `<g class="dog"><defs><radialGradient id="${id}" cx=".5" cy=".35" r=".68"><stop stop-color="#fff5df"/><stop offset=".62" stop-color="#ffe2b7"/><stop offset="1" stop-color="#e6ac70"/></radialGradient></defs>
+<g class="tail">${D('M73 190C-8 197 1 124 44 131Q23 144 36 156Q47 125 71 148Z',fur)}</g>
+${E(103,170,62,43,fur)+D('M68 137H138L147 202H59Z','#687849')}
+<g class="head"><g transform="rotate(-5 103 100)"><g class="ears">${pair(D('M43 85Q30 56 41 25Q44 19 51 24Q77 39 83 63Z',fur)+D('M46 69Q39 48 46 32Q61 42 70 60Z','#efa987')+D('M44 70L47 50L55 60L56 49L69 63Z',ivory))}</g>
+${D('M103 43Q56 42 39 78L32 75L35 91Q26 93 23 105L32 103Q21 124 48 132L42 136Q56 146 72 144L69 150Q103 162 137 150L134 144Q150 146 164 136L158 132Q185 124 174 103L183 105Q180 93 171 91L174 75L167 78Q150 42 103 43',fur)}
+${pair(D('M103 110Q77 87 43 99L53 102Q35 105 33 115L43 113Q40 126 62 130L57 133Q74 148 103 149Z',ivory)+E(57,114,11,5,'#ffc4ac')+D('M61 84Q70 73 81 82Q69 80 61 84',ivory))}
+<g class="eyes">${[74,132].map(x=>E(x,98,12,13,'#c38b62')+E(x,97,11.6,12.5,'#30211f')+E(x,102,8,5,'#784a34')+E(x,96,9,9,'#231b20')+E(x-4,92,3.8,3.8,'white')+E(x+5,101,1.9,1.9,'#ffecce')).join('')}</g>
+${E(103,117,25,17,'#fffaf0')+D('M89 122Q103 127 117 122Q103 149 89 122','#582e26')+D('M95 127Q103 124 111 127C112 140 94 140 95 127','#ef8990')}
+<path d="M86 120Q94 128 103 118Q112 128 120 120M103 118V114" fill="none" stroke="#573731" stroke-width="2.6" stroke-linecap="round"/>
+${D('M93 110C92 102 114 102 113 110Q103 126 93 110','#452e2c')+E(100,108,4,1.7,'#ad8479')}
+<g transform="rotate(12 105 44)">${D('M74 53L72 40C43 32 65 3 84 16C92 -3 124 2 126 17C149 8 157 39 135 41L134 54Q103 48 74 53','white')}<path d="M74 45Q103 40 134 46M88 42L85 31M119 42L122 32" stroke="#efe6d9" stroke-width="3" fill="none"/></g></g></g>
+<text x="103" y="177" text-anchor="middle" fill="white" font-weight="800" font-size="19">Мука</text>
+${E(156,185,19,14,ivory)}<g class="paw">${E(49,182,19,18,ivory)+E(49,186,8,6,'#efa68c')+[40,49,58].map(x=>E(x,x===49?173:176,3.3,4,'#efa68c')).join('')}</g></g>`}
+function plate(a,last=-1){
+let solid=a.filter(i=>i<28),cups=a.filter(i=>i>=28),n=Math.ceil(Math.sqrt(solid.length)),s=Math.min(1.35,1.94/n)
+return E(158,263,138,69,'#91583555')+E(158,256,138,69,milk)+E(158,256,123,59,'#c7ce9b')+E(158,256,120,56,'#ede7d6')+E(158,258,116,53,'#fffcf2')+
+[solid,cups].map((arr,k)=>arr.map((i,j)=>{
+let scale=k?Math.min(.94,1.7/arr.length):s,x=k?342:158+(j%n-(Math.min(n,arr.length-Math.floor(j/n)*n)-1)/2)*95*s,y=k?252+(j-(arr.length-1)/2)*66*scale:255+(Math.floor(j/n)-(Math.ceil(arr.length/n)-1)/2)*54*s
+return G(x,y,1,`<g data-id="${i}" style="${i===last&&j===arr.lastIndexOf(i)?'animation:fly .95s;--x:'+(k?0:229-x)+'px;--y:'+(170-y)+'px':''}">${G(-50*scale,-37*scale,scale,food(i)+(i===3&&a.some(v=>v>=21&&v<27)?E(50,27,17,7,['#eee','#b32946','#573120','#cf8536',gold,'white'][a.find(v=>v>=21&&v<27)-21]):''))}</g>`)
+}).join('')).join('')}
+function scene(msg,state='wait',a=[1,5,32]){
+return `<div class="scene"><svg viewBox="0 0 400 334"><path d="M0 183H400V334H0Z" fill="#d7a366"/><path d="M0 213H400M0 277H400M0 317H400" stroke="#c28c54" stroke-width="2"/><g id="chef" class="${state}">${dog()}</g><g stroke="#795b42" stroke-width="6"><path d="M338 176L320 130M349 172L361 125"/>${E(317,127,7,11,brown)}</g><rect x="320" y="154" width="48" height="43" rx="7" fill="#86915d"/><g id="fx"></g><g id="dish">${plate(a)}</g></svg><aside>${msg}</aside></div>`}
+function say(msg,state){if(!$('aside'))return;clearTimeout(timer);$('aside').textContent=msg;$('#chef').setAttribute('class',state);timer=setTimeout(()=>{if($('#fx')){$('#fx').innerHTML='';$('#chef').setAttribute('class','wait')}},1150)}
+function change(i,v){
+let old=$('#dish').innerHTML
+q[i]=(q[i]||0)+v;if(!q[i])delete q[i]
+let a=parts(),coffee=i>=28,oven=i===5||i===20,pan=i<3||i===6,odd=a.some(x=>x>=6&&x<=10)&&a.some(x=>x>=22&&x<=25)
+$('#dish').innerHTML=plate(a,v>0?i:-1)
+if(v<0&&!d.off){let ghost=document.createElementNS('http://www.w3.org/2000/svg','g');ghost.innerHTML=old;$('#dish').append(ghost);ghost.animate([{opacity:1},{opacity:0,transform:'translateY(-20px)'}],240).onfinish=()=>ghost.remove()}
+let steam='<path d="M-8 0q-10 -9 0 -21M10 0q10 -9 0 -21" stroke="white" stroke-width="4" fill="none" style="animation:steam .5s infinite"/>'
+$('#fx').innerHTML=v<0?'':coffee?G(342,140,1,'<rect x="-45" y="-25" width="87" height="34" rx="8" fill="#45503b"/><path stroke="#754624" stroke-width="5" d="M0 8V33" style="animation:door .6s"/>'+steam):oven?'<rect x="187" y="133" width="86" height="62" rx="8" fill="#604535"/><rect x="193" y="138" width="74" height="52" fill="#acaa87" style="animation:door .5s forwards;transform-origin:bottom"/>':pan?E(229,179,49,17,dark)+D('M188 175L139 161L136 168L188 182',dark)+G(229,154,1,steam+(i===6?E(22,0,4,4,gold):'')):''
+let line=({0:'Приготовим воздушный скрембл!',6:'Немного хрустящего бекона!',8:'Какой изысканный завтрак!',16:'С сыром всё вкуснее!'})[i]||(coffee?'Ароматное дополнение!':oven?'Только из печи!':N[i]+' — отличный выбор!')
+say(v<0?(turn++%2?'Как ты любишь!':'Без проблем, убираю!'):odd?'Ого, вот это сочетание!':turn++%3===2?'Добавляю с удовольствием!':line,v<0?'happy':odd?'wow':coffee?'brew':pan||oven?'cook':'add')
+if(!a.length)say("Начнём заново?","hi");else if(oven)$("#fx").innerHTML+='<text x="275" y="146" font-size="27" fill="#fff">✦</text>';save();controls()}
+const B=(s,f,k='m')=>`<button type="button" class="${k}" onclick="${f}">${s}</button>`,pic=a=>`<svg class="pic" viewBox="0 0 130 90">${a.length===1?G(9,2,1.12,food(a[0])):G(-4,-49,.36,plate(a))}</svg>`,tabs=(a,j,f)=>'<div class="tabs">'+a.map((n,i)=>B(n,f+'('+i+')',i===j?'on':'')).join('')+'</div>',grid=a=>'<div class="grid">'+a.join('')+'</div>'
+const ingredientGroups=[[0,1,2,3,4],[6,7,8,9,10],[11,12,13,14,15,16,17],[18,19,20],drinkGroups.map(a=>a[0])]
+const groups=['Основа','Мясо и рыба','Овощи','Хлеб','Кофе']
+const portions={0:'2 яйца',1:'2 яйца',2:'2 яйца',3:'3 шт.',4:'5 шт.'}
+const sizes={}
+let editing=null
+function item(id){
+  const variants=drinkGroups.find(a=>a[0]===id)
+  const i=sizes[id]??id, n=q[i]||0
+  return `<article>${pic([i])}<b>${N[id].startsWith('Бамбл')?'Бамбл':N[id]}</b>
+  ${variants?.length>1?`<select aria-label="Объём и вкус" onchange="sizes[${id}]=+this.value;controls()">${variants.map(v=>`<option value="${v}" ${v===i?'selected':''}>${N[v].startsWith('Бамбл')?N[v].slice(8)+' · ':''}${W[v]} мл${q[v]?' · в заказе '+q[v]:''}</option>`).join('')}</select>`:`<small>${i>=28?W[i]+' мл':(portions[i]?portions[i]+' · ':'')+W[i]+' г'}</small>`}
+  <div class=r><b>${P[i]} ₽</b>${n?B('−','change('+i+',-1)','')+n:''}${B('+','change('+i+',1)','on')}</div></article>`
+}
+function controls(){
+  const old=$('#choices .grid')?.scrollTop||0, left=$('#choices .tabs')?.scrollLeft||0
+  $('#choices').innerHTML=tabs(groups,t,'choose')+grid(ingredientGroups[t].map(item))
+  $('#choices .tabs').scrollLeft=left
+  $('#choices .grid').scrollTop=old
+  $('#sum').innerHTML=parts().length?B((editing?'Сохранить · ':'В корзину · ')+cost(parts())+' ₽','commit()')+B('Очистить','q={};save();render()','l'):'<small>Добавь ингредиенты к завтраку</small>'
+}
+function choose(i){t=i;controls();$('#choices .grid').scrollTop=0;$('.tabs .on').scrollIntoView({block:'nearest',inline:'center'})}
+function go(i){
+  if(page!==i)history.pushState({page:i},'')
+  page=i;save();render();$('main').scrollTop=0
+}
+function start(){if(editing){q={};editing=null;t=0}go(1)}
+function quantityInMenu(i){return d.bag.find(item=>item.preset===i)?.qty||0}
+function menuStepper(i){
+  const count=quantityInMenu(i)
+  return `<button type="button" class="step-minus" onclick="changeMenuQuantity(${i},-1,this)" aria-label="Убрать порцию" ${count?'':'hidden'}>−</button>
+    <output aria-live="polite" ${count?'':'hidden'}>${count}</output>
+    <button type="button" class="step-plus" onclick="changeMenuQuantity(${i},1,this)" aria-label="Добавить порцию">+</button>`
+}
+function changeMenuQuantity(i,delta,button){
+  const index=d.bag.findIndex(item=>item.preset===i)
+  if(index<0){
+    if(delta<0)return
+    d.bag.push({preset:i,a:[...R[i][1]],qty:1})
+  }else{
+    d.bag[index].qty+=delta
+    if(!d.bag[index].qty)d.bag.splice(index,1)
+  }
+  save()
+  const stepper=button.parentElement, count=quantityInMenu(i)
+  const minus=stepper.querySelector('.step-minus'), output=stepper.querySelector('output')
+  if(!count&&document.activeElement===minus)stepper.querySelector('.step-plus').focus()
+  minus.hidden=output.hidden=!count
+  output.textContent=count
+  $('nav button:last-child').textContent=cartLabel()
+}
+function cartLabel(){
+  const count=d.bag.reduce((sum,item)=>sum+item.qty,0)
+  return count?'Корзина · '+count:'Корзина'
+}
+function modify(i){editing=d.bag[i];q={};editing.a.forEach(v=>{if(ingredientGroups.some(g=>g.includes(v))||drinkGroups.some(g=>g.includes(v)))q[v]=(q[v]||0)+1});t=0;go(1)}
+function commit(){
+  const a=parts()
+  if(!a.length)return
+  if(editing&&d.bag.includes(editing)){delete editing.preset;editing.a=a}
+  else d.bag.push({a,qty:1})
+  editing=null;q={};go(3)
+}
+function qty(i,delta){d.bag[i].qty+=delta;if(!d.bag[i].qty)d.bag.splice(i,1);save();render()}
+const names=['На подносе','В пакете'], settings={open:480,close:1260,step:15,lead:20}
+function localDate(date){return new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function day(offset=0){const date=new Date();date.setDate(date.getDate()+offset);return localDate(date).slice(0,10)}
+function slots(date){
+  const min=localDate(new Date(Date.now()+settings.lead*60000)),result=[]
+  for(let m=settings.open;m<=settings.close;m+=settings.step){
+    const time=[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
+    if(date+'T'+time>=min)result.push(time)
+  }
+  return result
+}
+function soon(){return slots(day()).length?day()+'T'+slots(day())[0]:day(1)+'T'+slots(day(1))[0]}
+function select(key,value){d[key]=value;if(key==='date')d.time='';save();render()}
+function total(){return d.bag.reduce((sum,x)=>sum+cost(x.a)*x.qty,0)}
+function cart(){
+  if(!d.bag.length)return '<h2>Корзина пуста</h2>'+B('Собрать завтрак','start()')+B('Открыть меню','go(2)','a')
+  const date=d.date>=day()?d.date:soon().slice(0,10),times=slots(date)
+  return '<h2>Корзина</h2>'+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}${B('+','qty('+i+',1)','on')}</div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
+  `<form onsubmit="checkout(event)"><section><h3>Когда приготовить?</h3>
+  ${tabs(['Как можно скорее','Ко времени'],d.timing||0,'timing')}
+  ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" value="${date}" required onchange="if(this.validity.valid)select('date',this.value)"></label>
+  <label>Время<select id=time required onchange="d.time=this.value;save()">${times.map(time=>`<option ${time===d.time?'selected':''}>${time}</option>`).join('')||'<option value="">На сегодня мест нет</option>'}</select></label>`:`<small>Ближайшее время · ${soon().startsWith(day())?'сегодня':'завтра'} в ${soon().slice(11)}</small>`}</section>
+  <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
+  <div class="bill"><small>Демо · заказ сохраняется на устройстве</small><button class=m>Оформить · ${total()} ₽</button></div></form>`
+}
+function timing(i){select('timing',i)}
+function pack(i){select('pack',i)}
+function checkout(event){
+  event.preventDefault()
+  const date=$('#date')?.value,time=$('#time')?.value
+  if(!d.bag.length)return
+  if(d.timing&&!slots(date).includes(time)){render();return}
+  d.order={when:d.timing?date+'T'+time:soon(),pack:d.pack||0,total:total()}
+  d.bag=[];go(4)
+}
+function render(){
+  document.body.classList.toggle('off',d.off===true)
+  clearTimeout(timer)
+  $('nav').innerHTML=[['Собрать',1],['Меню',2],[cartLabel(),3]].map(([label,i])=>B(label,i===1?'start()':'go('+i+')',page===i?'on':'' )).join('')
+  let view=''
+  if(page===1)view=scene('Привет, я Бисти! Что приготовим?','hi',parts())+'<div id=choices></div><div id=sum></div>'
+  if(page===2)view='<h2>Готовые блюда</h2>'+grid(R.map(([name,a,desc],i)=>`<article>${pic(a)}<b>${name}</b><small>${desc}</small><div class=r><b>${cost(a)} ₽</b><div class="menu-stepper">${menuStepper(i)}</div></div></article>`))
+  if(page===3)view=cart()
+  if(page===4&&d.order)view=scene(d.order.pack?'Упакую твой завтрак!':'Подам завтрак на подносе!','happy',[])+'<h2>Демозаказ оформлен</h2><section>'+d.order.when.replace('T',' · ')+' · '+names[d.order.pack]+'<p>Итого '+d.order.total+' ₽</p><small>Заказ не отправлен в кафе.</small></section>'+B('Собрать ещё','start()')
+  $('main').innerHTML=view
+  if(page===1)controls()
+}
+history.replaceState({page},'')
+window.addEventListener('popstate',e=>{page=e.state?.page||1;render();$('main').scrollTop=0})
+document.addEventListener('click',e=>{
+  if(e.target.closest('.dog'))say('Рада тебя видеть!','happy')
+  if(e.target.closest('button'))tg?.HapticFeedback?.impactOccurred?.('light')
+})
+render()
+</script></html>
