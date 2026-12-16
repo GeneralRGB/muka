@@ -72,7 +72,7 @@ html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-we
 </script><script>
 const $=s=>document.querySelector(s)
 let tg=window.Telegram?.WebApp
-function connectTelegram(){tg=window.Telegram?.WebApp;tg?.ready?.();tg?.expand?.()}
+function connectTelegram(){tg=window.Telegram?.WebApp;tg?.ready?.();tg?.expand?.();queueMicrotask(updateNotificationButton)}
 const telegramReady=new Promise(resolve=>{
   if(tg){connectTelegram();resolve();return}
   if(location.protocol!=='https:'){resolve();return}
@@ -96,7 +96,23 @@ const N=catalog.products.map(p=>p[0]), P=catalog.products.map(p=>p[1]), W=catalo
 const drinkGroups=catalog.drinks
 const serverMode=!!document.querySelector('meta[name="muka-local-server"]')
 const telegramMode=!!document.querySelector('meta[name="muka-telegram-auth"]')
-let accountOrders=[], confirmation
+let accountOrders=[], confirmation, notificationsAllowed
+function updateNotificationButton(){
+  const controls=$('#telegram-notifications')
+  if(!controls)return
+  controls.hidden=typeof tg?.requestWriteAccess!=='function'
+  const allowed=notificationsAllowed??tg?.initDataUnsafe?.user?.allows_write_to_pm===true
+  controls.querySelector('button').hidden=allowed
+  if(allowed)$('#permission-note').textContent='Бот может сообщать о задержке или отмене заказа.'
+}
+function askForNotifications(){
+  tg?.requestWriteAccess?.(allowed=>{
+    notificationsAllowed=allowed
+    updateNotificationButton()
+    const note=$('#permission-note')
+    if(note&&!allowed)note.textContent='Разрешение не выдано. Статусы по-прежнему доступны здесь.'
+  })
+}
 async function orderRequest(path,body,timeout){
   const headers={'Content-Type':'application/json'}
   if(telegramMode){
@@ -440,9 +456,13 @@ function render(){
   if(page===3)view=cart()
   const lastOrder=telegramMode?confirmation:d.order
   if(page===4&&lastOrder)view=scene(lastOrder.pack?'Упакую твой завтрак!':'Подам завтрак на подносе!','happy',[])+(lastOrder.id?'<h2>Заказ №'+lastOrder.id+' оформлен</h2>':'<h2>Демозаказ оформлен</h2>')+'<section>'+lastOrder.when.replace('T',' · ')+' · '+names[lastOrder.pack]+'<p>Итого '+lastOrder.total+' ₽</p><small>'+(telegramMode?'Статус можно проверить в разделе «Заказы».':lastOrder.id?'Заказ виден на локальном экране кухни.':'Заказ не отправлен в кафе.')+'</small></section>'+B('Мои заказы','go(5)')+B('Собрать ещё','start()','a')
-  if(page===5)view='<h2>Заказы</h2><p id="guest-order-notice" role="status"></p><div id="guest-order-list"></div>'
+  if(page===5)view='<h2>Заказы</h2>'+(telegramMode?
+    '<section id="telegram-notifications" hidden>'+B('Разрешить сообщения о заказе','askForNotifications()','a')+
+    '<small id="permission-note" role="status">Бисти сможет написать, если заказ задерживается или отменён.</small></section>':'')+
+    '<p id="guest-order-notice" role="status"></p><div id="guest-order-list"></div>'
   $('main').innerHTML=view
   if(page===5){
+    updateNotificationButton()
     updateOrderView()
     refreshGuestOrders()
     orderPoll=setInterval(refreshGuestOrders,3000)
