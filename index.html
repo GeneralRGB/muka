@@ -6,7 +6,7 @@
 @media(max-width:365px),(min-width:431px) and (max-height:730px){nav button{font-size:10px;padding:4px}.grid .r{font-size:12px}.grid .r button{min-width:28px}.grid article{padding:7px}aside{font-size:13px;padding:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 main:has(#choices){display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}#choices{display:flex;flex-direction:column;min-height:0;flex:1}#choices .tabs{position:static;flex:none}#choices .grid{overflow:auto;scrollbar-width:none;padding-bottom:8px;align-content:start}#sum{position:static;padding:3px 0;flex:none}#sum .l{white-space:nowrap}main:has(#choices) .scene{height:min(30dvh,285px)}.scene svg{background:linear-gradient(#dfe3bf 54.8%,#d7a366 54.8%)}.scene aside{font-size:15px}main:has(#choices) .scene aside{font-size:14px}.grid .r button{flex-shrink:0}@media(max-height:740px){main:has(#choices) .scene{height:25dvh}main:has(#choices) .scene aside{font-size:12px;padding:7px}.grid .pic{height:60px}}
-html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-weight:900;letter-spacing:-1.6px;font-size:33px}h2{font-weight:800;letter-spacing:-.6px}aside{font-weight:650;line-height:1.28;letter-spacing:-.2px;text-wrap:pretty}button{font-weight:650}.ears{animation-duration:2.5s}@media(max-height:740px){.scene aside{font-size:13px}}nav button{font-size:14px;flex:1;min-height:44px}.cart-item .pic{width:90px;flex:none}.cart-item .r>div{flex:1}.cart-item .r>.r{flex:none}.bill small{display:block;text-align:center}button:disabled{opacity:.55;cursor:default}#sum{min-height:40px}form .tabs{flex-wrap:wrap}form .tabs button{flex:1}header strong{cursor:pointer}.menu-stepper{display:flex;align-items:center;gap:4px;padding:2px;background:#eeeddd;border-radius:14px}.grid .menu-stepper button{min-width:36px;min-height:40px;padding:4px;font-size:20px;line-height:1;background:#c7ce9b}.menu-stepper output{min-width:1em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.menu-stepper .step-minus{background:transparent}.menu-comment{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:5px 12px;background:#eef0dc}.menu-comment svg{width:44px;height:44px;flex:none}.menu-comment p{margin:0;color:#343d28;font-size:13px;font-weight:650}</style><header><strong onclick="start()">Мука</strong>Ильинские Луга</header><main></main><nav></nav><script id="catalog" type="application/json">
+html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-weight:900;letter-spacing:-1.6px;font-size:33px}h2{font-weight:800;letter-spacing:-.6px}aside{font-weight:650;line-height:1.28;letter-spacing:-.2px;text-wrap:pretty}button{font-weight:650}.ears{animation-duration:2.5s}@media(max-height:740px){.scene aside{font-size:13px}}nav button{font-size:14px;flex:1;min-height:44px}.cart-item .pic{width:90px;flex:none}.cart-item .r>div{flex:1}.cart-item .r>.r{flex:none}.bill small{display:block;text-align:center}button:disabled{opacity:.55;cursor:default}#sum{min-height:40px}form .tabs{flex-wrap:wrap}form .tabs button{flex:1}header strong{cursor:pointer}.menu-stepper{display:flex;align-items:center;gap:4px;padding:2px;background:#eeeddd;border-radius:14px}.grid .menu-stepper button{min-width:36px;min-height:40px;padding:4px;font-size:20px;line-height:1;background:#c7ce9b}.menu-stepper output{min-width:1em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.menu-stepper .step-minus{background:transparent}.menu-comment{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:5px 12px;background:#eef0dc}.menu-comment svg{width:44px;height:44px;flex:none}.menu-comment p{margin:0;color:#343d28;font-size:13px;font-weight:650}.guest-order ul{padding-inline-start:20px}.guest-order li{margin-block:8px}.guest-order span{background:#e5e9cf;border-radius:12px;padding:5px 8px;font-size:12px;text-align:center}#guest-order-notice:empty{display:none}</style><header><strong onclick="start()">Мука</strong>Ильинские Луга</header><main></main><nav></nav><script id="catalog" type="application/json">
 {
   "products": [
     ["Скрембл из двух яиц",190,120],
@@ -73,13 +73,15 @@ html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-we
 const $=s=>document.querySelector(s)
 let tg=window.Telegram?.WebApp
 function connectTelegram(){tg=window.Telegram?.WebApp;tg?.ready?.();tg?.expand?.()}
-if(tg)connectTelegram()
-else if(location.protocol==='https:'){
+const telegramReady=new Promise(resolve=>{
+  if(tg){connectTelegram();resolve();return}
+  if(location.protocol!=='https:'){resolve();return}
   const sdk=document.createElement('script')
   sdk.src='https://telegram.org/js/telegram-web-app.js'
-  sdk.onload=connectTelegram
+  sdk.onload=()=>{connectTelegram();resolve()}
+  sdk.onerror=resolve
   document.head.append(sdk)
-}
+})
 let d={}
 try{d=JSON.parse(localStorage.mukaSimple)||{}}catch{}
 d.bag??=[]
@@ -89,6 +91,21 @@ const catalog=JSON.parse(document.querySelector('#catalog').textContent)
 const N=catalog.products.map(p=>p[0]), P=catalog.products.map(p=>p[1]), W=catalog.products.map(p=>p[2])
 const drinkGroups=catalog.drinks
 const serverMode=!!document.querySelector('meta[name="muka-local-server"]')
+const telegramMode=!!document.querySelector('meta[name="muka-telegram-auth"]')
+let accountOrders=[], confirmation
+async function orderRequest(path,body,timeout){
+  const headers={'Content-Type':'application/json'}
+  if(telegramMode){
+    await Promise.race([telegramReady, new Promise(resolve=>setTimeout(resolve,3000))])
+    const initData=tg?.initData
+    if(!initData)throw Error('Открой «Муку» из Telegram, чтобы войти.')
+    headers['X-Telegram-Init-Data']=initData
+  }
+  const response=await fetch(path,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)})
+  const data=await response.json()
+  if(!response.ok)throw Object.assign(Error(data.error??'Запрос не выполнен.'),{status:response.status})
+  return data
+}
 const cost=a=>a.reduce((s,i)=>s+P[i],0),list=a=>a.map(i=>N[i]+(i>=28?' '+W[i]+' мл':'')).join(', '),parts=()=>Object.keys(q).flatMap(i=>Array(q[i]).fill(+i))
 const R=catalog.recipes
 const ingredientLines={
@@ -235,7 +252,7 @@ function changeMenuQuantity(i,delta,button){
   if(!count&&document.activeElement===minus)stepper.querySelector('.step-plus').focus()
   minus.hidden=output.hidden=!count
   output.textContent=count
-  $('nav button:last-child').textContent=cartLabel()
+  $('nav button[data-page="3"]').textContent=cartLabel()
   if(delta>0)$('#menu-line').textContent=menuLines[i]
 }
 function cartLabel(){
@@ -277,10 +294,66 @@ function cart(){
   ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)select('date',this.value)"></label>
   <label>Время<select id=time required onchange="d.time=this.value;save()">${times.map(time=>`<option ${time===d.time?'selected':''}>${time}</option>`).join('')||'<option value="">На сегодня мест нет</option>'}</select></label>`:`<small>Ближайшее время · ${soon().startsWith(day())?'сегодня':'завтра'} в ${soon().slice(11)}</small>`}</section>
   <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
-  <div class="bill"><small id="order-status" role="status">${serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>Оформить · ${total()} ₽</button></div></form>`
+  <div class="bill"><small id="order-status" role="status">${telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>Оформить · ${total()} ₽</button></div></form>`
 }
 function timing(i){select('timing',i)}
 function pack(i){select('pack',i)}
+const orderStatusLabels={new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',demo:'Демозаказ'}
+let orderPoll, refreshingOrders=false
+const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
+
+function rememberOrder(order,receipt=null){
+  d.guestOrders??=[]
+  d.guestOrders.unshift({order,receipt})
+  d.guestOrders=d.guestOrders.slice(0,100)
+}
+
+function orderCard(order){
+  const dishes=order.items??[]
+  const title=order.id?'Заказ №'+escapeText(order.id):'Демозаказ'
+  return `<section class="guest-order"><div class=r><b>${title}</b><span role="status">${orderStatusLabels[order.status]??'Статус недоступен'}</span></div>
+    <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
+    ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
+    <b>Итого ${escapeText(order.total)} ₽</b></section>`
+}
+
+function updateOrderView(){
+  const target=$('#guest-order-list')
+  if(!target)return
+  const orders=telegramMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
+  const current=orders.filter(order=>order.id&&order.status!=='ready')
+  const history=orders.filter(order=>!current.includes(order))
+  const html='<h3>Текущие</h3>'+(current.map(orderCard).join('')||'<p>Активных заказов нет.</p>')+
+    '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||'<p>Здесь появятся готовые и пробные заказы.</p>')
+  if(target.dataset.rendered!==html){
+    target.innerHTML=html
+    target.dataset.rendered=html
+  }
+}
+
+async function refreshGuestOrders(){
+  if(!serverMode||page!==5||refreshingOrders)return
+  const receipts=(d.guestOrders??[]).map(entry=>entry.receipt).filter(Boolean)
+  if(!telegramMode&&!receipts.length)return
+  refreshingOrders=true
+  try{
+    const result=await orderRequest('/api/order-history',telegramMode?{}:{receipts},6000)
+    if(telegramMode)accountOrders=result
+    else{
+      const orders=new Map(result.map(entry=>[entry.receipt,entry.order]))
+      for(const entry of d.guestOrders){
+        if(orders.has(entry.receipt))entry.order=orders.get(entry.receipt)
+      }
+      save()
+    }
+    if(page===5){updateOrderView();$('#guest-order-notice').textContent=''}
+  }catch(error){
+    if(telegramMode&&error.status===401){accountOrders=[];updateOrderView()}
+    if(page===5)$('#guest-order-notice').textContent=telegramMode&&!(error instanceof TypeError)&&error.name==='Error'
+      ? error.message : 'Не удалось обновить статусы. Попробуй ещё раз.'
+  }finally{refreshingOrders=false}
+}
+
 let submitting=false
 async function checkout(event){
   event.preventDefault()
@@ -290,7 +363,9 @@ async function checkout(event){
   const when=d.timing?date+'T'+time:null
   const pack=d.pack||0
   if(!serverMode){
-    d.order={when:when||soon(),pack,total:total()}
+    d.order={when:when||soon(),pack,total:total(),status:'demo',
+      items:d.bag.map(item=>({name:R[item.preset]?.[0]??'Свой завтрак',qty:item.qty,ingredients:[list(item.a)]}))}
+    rememberOrder(d.order)
     d.bag=[];go(4);return
   }
   const items=d.bag.map(({preset,a,qty})=>preset===undefined?{a,qty}:{preset,qty})
@@ -303,27 +378,41 @@ async function checkout(event){
   locked.forEach(el=>{el.inert=true})
   status.textContent='Отправляю заказ…'
   try{
-    const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({when,pack,items,requestId:d.pendingOrder.id}),signal:AbortSignal.timeout(10000)})
-    const data=await response.json()
-    if(!response.ok){status.textContent=data.error||'Не удалось отправить заказ.';return}
-    d.order=data
+    const data=await orderRequest('/api/orders',{when,pack,items,requestId:d.pendingOrder.id},10000)
+    if(telegramMode){
+      confirmation=data
+      accountOrders=[data,...accountOrders.filter(order=>order.id!==data.id)]
+    }else{
+      d.order=data
+      rememberOrder(data,d.pendingOrder.id)
+    }
     d.bag=[]
     delete d.pendingOrder
     go(4)
-  }catch{status.textContent='Ответ не получен. Нажми «Оформить» ещё раз.'}
+  }catch(error){
+    status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
+    if(error.status===409){delete d.pendingOrder;save()}
+  }
   finally{submitting=false;locked.forEach(el=>{el.inert=false})}
 }
 function render(){
+  clearInterval(orderPoll)
   document.body.classList.toggle('off',d.off===true)
   clearTimeout(timer)
-  $('nav').innerHTML=[['Собрать',1],['Меню',2],[cartLabel(),3]].map(([label,i])=>B(label,i===1?'start()':'go('+i+')',page===i?'on':'' )).join('')
+  $('nav').innerHTML=[['Собрать',1],['Меню',2],[cartLabel(),3],['Заказы',5]].map(([label,i])=>`<button type="button" data-page="${i}" class="${page===i?'on':''}" onclick="${i===1?'start()':'go('+i+')'}">${label}</button>`).join('')
   let view=''
   if(page===1)view=scene('Привет, я Бисти! Что приготовим?','hi',parts())+'<div id=choices></div><div id=sum></div>'
   if(page===2)view='<h2>Готовые блюда</h2><section class="menu-comment"><svg viewBox="0 0 208 210" aria-hidden="true">'+dog()+'</svg><p id="menu-line" aria-live="polite">Что подать к завтраку?</p></section>'+grid(R.map(([name,a,desc],i)=>`<article>${pic(a)}<b>${name}</b><small>${desc}</small><div class=r><b>${cost(a)} ₽</b><div class="menu-stepper">${menuStepper(i)}</div></div></article>`))
   if(page===3)view=cart()
-  if(page===4&&d.order)view=scene(d.order.pack?'Упакую твой завтрак!':'Подам завтрак на подносе!','happy',[])+(d.order.id?'<h2>Заказ №'+d.order.id+' оформлен</h2>':'<h2>Демозаказ оформлен</h2>')+'<section>'+d.order.when.replace('T',' · ')+' · '+names[d.order.pack]+'<p>Итого '+d.order.total+' ₽</p><small>'+(d.order.id?'Заказ виден на локальном экране кухни.':'Заказ не отправлен в кафе.')+'</small></section>'+B('Собрать ещё','start()')
+  const lastOrder=telegramMode?confirmation:d.order
+  if(page===4&&lastOrder)view=scene(lastOrder.pack?'Упакую твой завтрак!':'Подам завтрак на подносе!','happy',[])+(lastOrder.id?'<h2>Заказ №'+lastOrder.id+' оформлен</h2>':'<h2>Демозаказ оформлен</h2>')+'<section>'+lastOrder.when.replace('T',' · ')+' · '+names[lastOrder.pack]+'<p>Итого '+lastOrder.total+' ₽</p><small>'+(telegramMode?'Статус можно проверить в разделе «Заказы».':lastOrder.id?'Заказ виден на локальном экране кухни.':'Заказ не отправлен в кафе.')+'</small></section>'+B('Мои заказы','go(5)')+B('Собрать ещё','start()','a')
+  if(page===5)view='<h2>Заказы</h2><p id="guest-order-notice" role="status"></p><div id="guest-order-list"></div>'
   $('main').innerHTML=view
+  if(page===5){
+    updateOrderView()
+    refreshGuestOrders()
+    orderPoll=setInterval(refreshGuestOrders,3000)
+  }
   if(page===1)controls()
 }
 history.replaceState({page},'')
