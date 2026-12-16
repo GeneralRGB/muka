@@ -96,6 +96,7 @@ const N=catalog.products.map(p=>p[0]), P=catalog.products.map(p=>p[1]), W=catalo
 const drinkGroups=catalog.drinks
 const serverMode=!!document.querySelector('meta[name="muka-local-server"]')
 const telegramMode=!!document.querySelector('meta[name="muka-telegram-auth"]')
+const tochkaMode=!!document.querySelector('meta[name="muka-tochka"]')
 let accountOrders=[], confirmation, confirmationVisual, notificationsAllowed
 function updateNotificationButton(){
   const controls=$('#telegram-notifications')
@@ -380,7 +381,8 @@ function cart(){
   ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)setCheckoutOption('date',this.value)"></label>
   <label>Время<select id=time required onchange="d.time=this.value;save()">${times.map(time=>`<option ${time===d.time?'selected':''}>${time}</option>`).join('')||'<option value="">На сегодня мест нет</option>'}</select></label>`:`<small>Ближайшее время · ${soon().startsWith(day())?'сегодня':'завтра'} в ${soon().slice(11)}</small>`}</section>
   <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
-  <div class="bill"><small id="order-status" role="status">${telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>Оформить · ${total()} ₽</button></div></form>`
+  ${tochkaMode?`<section><label>Электронная почта для чека<input id="receipt-email" type="email" autocomplete="email" maxlength="254" required></label></section>`:''}
+  <div class="bill"><small id="order-status" role="status">${telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>${tochkaMode?'Перейти к оплате':'Оформить'} · ${total()} ₽</button></div></form>`
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
@@ -394,13 +396,35 @@ function rememberOrder(order,receipt=null){
   d.guestOrders=d.guestOrders.slice(0,100)
 }
 
+const paymentLabels={
+  creating:'Готовим ссылку на оплату',
+  creation_unknown:'Точка не подтвердила создание ссылки. Обратитесь в кафе.',
+  pending:'Ожидает оплаты',
+  expired:'Срок оплаты истёк',
+  refund_sending:'Оформляем возврат',
+  refund_requested:'Возврат обрабатывается',
+  refund_unknown:'Возврат уточняется',
+  refunded:'Деньги возвращены'
+}
+function openPayment(link){
+  if(tg?.openLink)tg.openLink(link)
+  else window.location.assign(link)
+}
+document.addEventListener('click',event=>{
+  const link=event.target.closest('.payment-link')
+  if(!link)return
+  event.preventDefault()
+  openPayment(link.href)
+})
 function orderCard(order){
   const dishes=order.items??[]
   const title=order.id?'Заказ №'+escapeText(order.id):'Демозаказ'
-  return `<section class="guest-order"><div class=r><b>${title}</b><span role="status">${orderStatusLabels[order.status]??'Статус недоступен'}</span></div>
+  return `<section class="guest-order"><div class=r><b>${title}</b><span role="status">${orderStatusLabels[order.status]??paymentLabels[order.paymentState]??'Статус недоступен'}</span></div>
     <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
     ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
     ${order.cancelReason?`<p>Причина отмены: ${escapeText(order.cancelReason)}</p>`:''}
+    ${order.status==='cancelled'&&paymentLabels[order.paymentState]?`<p>${paymentLabels[order.paymentState]}</p>`:''}
+    ${order.paymentLink?`<p><a class="payment-link" href="${escapeText(order.paymentLink)}" target="_blank" rel="noopener">Оплатить ${escapeText(order.total)} ₽</a></p>`:''}
     <b>${order.status==='cancelled'?'Сумма заказа':'Итого'} ${escapeText(order.total)} ₽</b></section>`
 }
 
@@ -408,7 +432,7 @@ function updateOrderView(){
   const target=$('#guest-order-list')
   if(!target)return
   const orders=telegramMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
-  const current=orders.filter(order=>order.id&&['new','accepted'].includes(order.status))
+  const current=orders.filter(order=>order.id&&(['new','accepted'].includes(order.status)||(order.status==='awaiting_payment'&&order.paymentState!=='expired')))
   const history=orders.filter(order=>!current.includes(order))
   const html='<h3>Текущие</h3>'+(current.map(orderCard).join('')||'<p>Активных заказов нет.</p>')+
     '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||'<p>Здесь появятся готовые, отменённые и пробные заказы.</p>')
@@ -458,7 +482,8 @@ async function checkout(event){
   }
   const items=d.bag.map(({preset,a,qty})=>preset===undefined?{a,qty}:{preset,qty})
   const quotedTotal=total()
-  const fingerprint=JSON.stringify({when,pack,items})
+  const receiptEmail=$('#receipt-email')?.value.trim()
+  const fingerprint=JSON.stringify({when,pack,items,receiptEmail})
   if(d.pendingOrder?.fingerprint!==fingerprint)d.pendingOrder={fingerprint,id:crypto.randomUUID()}
   save()
   const status=$('#order-status')
@@ -467,7 +492,7 @@ async function checkout(event){
   locked.forEach(el=>{el.inert=true})
   status.textContent='Отправляю заказ…'
   try{
-    const data=await orderRequest('/api/orders',{when,pack,items,quotedTotal,requestId:d.pendingOrder.id},10000)
+    const data=await orderRequest('/api/orders',{when,pack,items,quotedTotal,requestId:d.pendingOrder.id,receiptEmail},12000)
     if(telegramMode){
       confirmation=data
       confirmationVisual=d.bag.map(item=>item.a.slice())
@@ -479,7 +504,8 @@ async function checkout(event){
     }
     d.bag=[]
     delete d.pendingOrder
-    go(4)
+    go(data.status==='awaiting_payment'?5:4)
+    if(data.paymentLink)openPayment(data.paymentLink)
   }catch(error){
     status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
     if(error.status===409){delete d.pendingOrder;save()}
