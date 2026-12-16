@@ -83,9 +83,13 @@ const telegramReady=new Promise(resolve=>{
   document.head.append(sdk)
 })
 let d={}
-try{d=JSON.parse(localStorage.mukaSimple)||{}}catch{}
-d.bag??=[]
-let page=1,t=0,q=d.recipe||{},timer
+try{
+  const saved=JSON.parse(localStorage.mukaSimple)
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))d=saved
+}catch{}
+if(!Array.isArray(d.bag))d.bag=[]
+if(!Array.isArray(d.guestOrders))d.guestOrders=[]
+let page=1,t=0,q={},timer
 function save(){d.recipe=q;try{localStorage.mukaSimple=JSON.stringify(d)}catch{}}
 const catalog=JSON.parse(document.querySelector('#catalog').textContent)
 const N=catalog.products.map(p=>p[0]), P=catalog.products.map(p=>p[1]), W=catalog.products.map(p=>p[2])
@@ -194,6 +198,7 @@ function scene(msg,state='wait',a=[1,5,32]){
 return `<div class="scene"><svg viewBox="0 0 400 334"><path d="M0 183H400V334H0Z" fill="#d7a366"/><path d="M0 213H400M0 277H400M0 317H400" stroke="#c28c54" stroke-width="2"/><g id="chef" class="${state}">${dog()}</g><g stroke="#795b42" stroke-width="6"><path d="M338 176L320 130M349 172L361 125"/>${E(317,127,7,11,brown)}</g><rect x="320" y="154" width="48" height="43" rx="7" fill="#86915d"/><g id="fx"></g><g id="dish">${plate(a)}</g></svg><aside>${msg}</aside></div>`}
 function say(msg,state){if(!$('aside'))return;clearTimeout(timer);$('aside').textContent=msg;$('#chef').setAttribute('class',state);timer=setTimeout(()=>{if($('#fx')){$('#fx').innerHTML='';$('#chef').setAttribute('class','wait')}},1150)}
 function change(i,v){
+if(v>0&&parts().length>=limits.ingredients){say('В этом завтраке уже 40 позиций.','think');return}
 let old=$('#dish').innerHTML
 q[i]=(q[i]||0)+v;if(!q[i])delete q[i]
 let a=parts(),coffee=i>=28,oven=i===5||i===20,pan=i<3||i===6
@@ -206,6 +211,23 @@ say(v<0?'Уберу с тарелки.':line,v<0?'happy':coffee?'brew':pan||oven
 if(!a.length)say("Начнём заново?","hi");else if(oven)$("#fx").innerHTML+='<text x="275" y="146" font-size="27" fill="#fff">✦</text>';save();controls()}
 const B=(s,f,k='m')=>`<button type="button" class="${k}" onclick="${f}">${s}</button>`,pic=a=>`<svg class="pic" viewBox="0 0 130 90">${a.length===1?G(9,2,1.12,food(a[0])):G(-4,-49,.36,plate(a))}</svg>`,tabs=(a,j,f)=>'<div class="tabs">'+a.map((n,i)=>B(n,f+'('+i+')',i===j?'on':'')).join('')+'</div>',grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const ingredientGroups=[[0,1,2,3,4],[6,7,8,9,10],[11,12,13,14,15,16,17],[18,19,20],drinkGroups.map(a=>a[0])]
+const customIds=new Set([...ingredientGroups.slice(0,-1).flat(),...drinkGroups.flat()])
+const limits={ingredients:40,lines:30,portions:30}
+for(const [id,count] of Object.entries(d.recipe??{})){
+  if(customIds.has(Number(id))&&Number.isInteger(count)&&count>0){
+    const available=limits.ingredients-parts().length
+    if(available>0)q[Number(id)]=Math.min(count,available)
+  }
+}
+d.bag=d.bag.flatMap(item=>{
+  if(!Number.isInteger(item?.qty)||item.qty<1)return []
+  const preset=item.preset===undefined?undefined:R[item.preset]
+  if(item.preset!==undefined&&(!Number.isInteger(item.preset)||!preset))return []
+  const a=preset?.[1]??item.a
+  if(!Array.isArray(a)||!a.length||a.length>limits.ingredients||
+    (!preset&&!a.every(id=>customIds.has(id))))return []
+  return [{...item,a,qty:Math.min(item.qty,limits.portions)}]
+}).slice(0,limits.lines)
 const groups=['Основа','Мясо и рыба','Овощи','Хлеб','Кофе']
 const portions={0:'2 яйца',1:'2 яйца',2:'2 яйца',3:'3 шт.',4:'5 шт.'}
 const sizes={}
@@ -241,8 +263,10 @@ function changeMenuQuantity(i,delta,button){
   const index=d.bag.findIndex(item=>item.preset===i)
   if(index<0){
     if(delta<0)return
+    if(d.bag.length>=limits.lines){$('#menu-line').textContent='В корзине уже 30 блюд.';return}
     d.bag.push({preset:i,a:[...R[i][1]],qty:1})
   }else{
+    if(delta>0&&d.bag[index].qty>=limits.portions){$('#menu-line').textContent='Можно заказать до 30 порций одного блюда.';return}
     d.bag[index].qty+=delta
     if(!d.bag[index].qty)d.bag.splice(index,1)
   }
@@ -264,10 +288,17 @@ function commit(){
   const a=parts()
   if(!a.length)return
   if(editing&&d.bag.includes(editing)){delete editing.preset;editing.a=a}
-  else d.bag.push({a,qty:1})
+  else{
+    if(d.bag.length>=limits.lines){say('В корзине уже 30 блюд.','think');return}
+    d.bag.push({a,qty:1})
+  }
   editing=null;q={};go(3)
 }
-function qty(i,delta){d.bag[i].qty+=delta;if(!d.bag[i].qty)d.bag.splice(i,1);save();render()}
+function qty(i,delta){
+  d.bag[i].qty+=delta
+  if(!d.bag[i].qty)d.bag.splice(i,1)
+  save();render()
+}
 const names=['На подносе','В пакете'], settings=catalog.settings
 const cafeClock=new Intl.DateTimeFormat('sv-SE',{
   timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
@@ -283,21 +314,21 @@ function slots(date){
   return result
 }
 function soon(){return slots(day()).length?day()+'T'+slots(day())[0]:day(1)+'T'+slots(day(1))[0]}
-function select(key,value){d[key]=value;if(key==='date')d.time='';save();render()}
+function setCheckoutOption(key,value){d[key]=value;if(key==='date')d.time='';save();render()}
 function total(){return d.bag.reduce((sum,x)=>sum+cost(x.a)*x.qty,0)}
 function cart(){
   if(!d.bag.length)return '<h2>Корзина пуста</h2>'+B('Собрать завтрак','start()')+B('Открыть меню','go(2)','a')
-  const date=d.date>=day()?d.date:soon().slice(0,10),times=slots(date)
-  return '<h2>Корзина</h2>'+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}${B('+','qty('+i+',1)','on')}</div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date??'')&&d.date>=day()&&d.date<=day(7)?d.date:soon().slice(0,10),times=slots(date)
+  return '<h2>Корзина</h2>'+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}<button type="button" class="on" onclick="qty(${i},1)" aria-label="Добавить порцию" ${x.qty>=limits.portions?'disabled':''}>+</button></div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
   `<form onsubmit="checkout(event)"><section><h3>Когда приготовить?</h3>
   ${tabs(['Как можно скорее','Ко времени'],d.timing||0,'timing')}
-  ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)select('date',this.value)"></label>
+  ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)setCheckoutOption('date',this.value)"></label>
   <label>Время<select id=time required onchange="d.time=this.value;save()">${times.map(time=>`<option ${time===d.time?'selected':''}>${time}</option>`).join('')||'<option value="">На сегодня мест нет</option>'}</select></label>`:`<small>Ближайшее время · ${soon().startsWith(day())?'сегодня':'завтра'} в ${soon().slice(11)}</small>`}</section>
   <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
   <div class="bill"><small id="order-status" role="status">${telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>Оформить · ${total()} ₽</button></div></form>`
 }
-function timing(i){select('timing',i)}
-function pack(i){select('pack',i)}
+function timing(i){setCheckoutOption('timing',i)}
+function pack(i){setCheckoutOption('pack',i)}
 const orderStatusLabels={new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',demo:'Демозаказ'}
 let orderPoll, refreshingOrders=false
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
@@ -359,7 +390,7 @@ async function checkout(event){
   event.preventDefault()
   const date=$('#date')?.value,time=$('#time')?.value
   if(submitting||!d.bag.length)return
-  if(d.timing&&!slots(date).includes(time)){render();return}
+  if(d.timing&&!slots(date).includes(time)){render();$('#order-status').textContent='Выбранное время прошло. Выбери другое.';return}
   const when=d.timing?date+'T'+time:null
   const pack=d.pack||0
   if(!serverMode){
@@ -369,6 +400,7 @@ async function checkout(event){
     d.bag=[];go(4);return
   }
   const items=d.bag.map(({preset,a,qty})=>preset===undefined?{a,qty}:{preset,qty})
+  const quotedTotal=total()
   const fingerprint=JSON.stringify({when,pack,items})
   if(d.pendingOrder?.fingerprint!==fingerprint)d.pendingOrder={fingerprint,id:crypto.randomUUID()}
   save()
@@ -378,7 +410,7 @@ async function checkout(event){
   locked.forEach(el=>{el.inert=true})
   status.textContent='Отправляю заказ…'
   try{
-    const data=await orderRequest('/api/orders',{when,pack,items,requestId:d.pendingOrder.id},10000)
+    const data=await orderRequest('/api/orders',{when,pack,items,quotedTotal,requestId:d.pendingOrder.id},10000)
     if(telegramMode){
       confirmation=data
       accountOrders=[data,...accountOrders.filter(order=>order.id!==data.id)]
@@ -392,6 +424,7 @@ async function checkout(event){
   }catch(error){
     status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
     if(error.status===409){delete d.pendingOrder;save()}
+    if(error.status===422&&d.timing&&!slots(date).includes(time)){render();$('#order-status').textContent=error.message}
   }
   finally{submitting=false;locked.forEach(el=>{el.inert=false})}
 }
