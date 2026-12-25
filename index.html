@@ -293,10 +293,11 @@ html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-we
   ],
   "recipes": [],
   "settings": {
-    "open": 480,
-    "close": 1260,
+    "open": 540,
+    "close": 1020,
     "step": 15,
-    "lead": 20
+    "lead": 20,
+    "dispatchClose": 1260
   },
   "iiko": {
     "bases": {
@@ -856,10 +857,11 @@ const cafeClock=new Intl.DateTimeFormat('sv-SE',{
 function localDate(date){return cafeClock.format(date).replace(' ','T')}
 function day(offset=0){return localDate(new Date(Date.now()+offset*86400000)).slice(0,10)}
 function slots(date){
-  const min=localDate(new Date(Date.now()+settings.lead*60000)),result=[]
-  for(let m=settings.open;m<=settings.close;m+=settings.step){
+  const min=Date.now()+settings.lead*60000,result=[]
+  const firstSlot=settings.open+(iikoMode?Math.ceil(settings.lead/settings.step)*settings.step:0)
+  for(let m=firstSlot;m<=settings.close;m+=settings.step){
     const time=[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
-    if(date+'T'+time>=min)result.push(time)
+    if(Date.parse(date+'T'+time+':00+03:00')>=min)result.push(time)
   }
   return result
 }
@@ -869,6 +871,9 @@ function total(){return d.bag.reduce((sum,x)=>sum+Math.round(cost(x.a)*100)*x.qt
 function cart(){
   if(!d.bag.length)return '<h2>Корзина пуста</h2>'+B('Собрать завтрак','start()')
   const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date??'')&&d.date>=day()&&d.date<=day(7)?d.date:soon().slice(0,10),times=slots(date)
+  const [hours,minutes]=localDate(new Date()).slice(-5).split(':').map(Number)
+  const minute=hours*60+minutes
+  const preorder=serverMode&&iikoMode&&(minute<settings.open||minute>=settings.dispatchClose)
   return '<h2>Корзина</h2>'+profileCard()+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}<button type="button" class="on" onclick="qty(${i},1)" aria-label="Добавить порцию" ${x.qty>=limits.portions?'disabled':''}>+</button></div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
   `<form onsubmit="checkout(event)"><section><h3>Когда приготовить?</h3>
   ${tabs(['Как можно скорее','Ко времени'],d.timing||0,'timing')}
@@ -877,13 +882,13 @@ function cart(){
   <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
   ${iikoMode&&!accountMode?`<section><label>Телефон для заказа<input id="order-phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" maxlength="24" required></label></section>`:''}
   ${tochkaMode?`<section><label>Электронная почта для чека<input id="receipt-email" type="email" autocomplete="email" maxlength="254" required></label></section>`:''}
-  <div class="bill"><small id="order-status" role="status">${iikoMode?'Оплата при получении':telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small>
-  <button id="checkout-submit" class=m>${tochkaMode?'Перейти к оплате':'Оформить'} · ${total()} ₽</button>
+  <div class="bill"><small id="order-status" role="status">${preorder?'Предзаказ сохраним и передадим на кассу после 09:00.':iikoMode?'Оплата при получении':telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small>
+  <button id="checkout-submit" class=m>${preorder?'Сохранить предзаказ':tochkaMode?'Перейти к оплате':'Оформить'} · ${total()} ₽</button>
   <button id="checkout-current-order" type="button" class=m hidden onclick="go(5)">Посмотреть текущий заказ</button></div></form>`
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
-const orderStatusLabels={awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
+const orderStatusLabels={queued_iiko:'Ожидает включения кассы',iiko_expired:'Время предзаказа истекло',awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
 let orderPoll, refreshingOrders=false
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
 
@@ -919,6 +924,8 @@ function orderCard(order){
   return `<section class="guest-order"><div class=r><b>${title}</b><span class="status-badge${order.status==='ready'?' is-ready':''}" role="status">${orderStatusLabels[order.status]??paymentLabels[order.paymentState]??'Статус недоступен'}</span></div>
     <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
     ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
+    ${order.status==='queued_iiko'?'<p>Заказ сохранён. Передадим его на кассу, когда она будет онлайн. Оплата при получении.</p>':''}
+    ${order.status==='iiko_expired'?'<p>Касса не смогла принять заказ вовремя. Выбери другое время выдачи.</p>':''}
     ${order.status==='iiko_failed'?'<p>Оформи новый заказ или обратись в кафе.</p>':''}
     ${order.cancelReason?`<p>Причина отмены: ${escapeText(order.cancelReason)}</p>`:''}
     ${order.status==='cancelled'&&paymentLabels[order.paymentState]?`<p>${paymentLabels[order.paymentState]}</p>`:''}
@@ -927,7 +934,7 @@ function orderCard(order){
 }
 
 function isActiveOrder(order){
-  return order.id&&(['new','accepted','awaiting_iiko'].includes(order.status)||
+  return order.id&&(['new','accepted','queued_iiko','awaiting_iiko'].includes(order.status)||
     (order.managedByIiko&&order.status==='ready')||
     (order.status==='awaiting_payment'&&order.paymentState!=='expired'))
 }
