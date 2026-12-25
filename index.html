@@ -876,6 +876,7 @@ function cart(){
   const preorder=serverMode&&iikoMode&&(minute<settings.open||minute>=settings.dispatchClose)
   return '<h2>Корзина</h2>'+profileCard()+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}<button type="button" class="on" onclick="qty(${i},1)" aria-label="Добавить порцию" ${x.qty>=limits.portions?'disabled':''}>+</button></div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
   `<form onsubmit="checkout(event)"><section><h3>Когда приготовить?</h3>
+  <p><small>Выдаём заказы с 09:00 до 17:00</small></p>
   ${tabs(['Как можно скорее','Ко времени'],d.timing||0,'timing')}
   ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)setCheckoutOption('date',this.value)"></label>
   <label>Время<select id=time required onchange="d.time=this.value;save()">${times.map(time=>`<option ${time===d.time?'selected':''}>${time}</option>`).join('')||'<option value="">На сегодня мест нет</option>'}</select></label>`:`<small>Ближайшее время · ${soon().startsWith(day())?'сегодня':'завтра'} в ${soon().slice(11)}</small>`}</section>
