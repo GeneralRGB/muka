@@ -889,7 +889,7 @@ function cart(){
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
-const orderStatusLabels={queued_iiko:'Ожидает включения кассы',iiko_expired:'Время предзаказа истекло',awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
+const orderStatusLabels={queued_iiko:'Предзаказ сохранён',iiko_expired:'Время предзаказа истекло',awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
 let orderPoll, refreshingOrders=false
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
 
@@ -925,7 +925,6 @@ function orderCard(order){
   return `<section class="guest-order"><div class=r><b>${title}</b><span class="status-badge${order.status==='ready'?' is-ready':''}" role="status">${orderStatusLabels[order.status]??paymentLabels[order.paymentState]??'Статус недоступен'}</span></div>
     <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
     ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
-    ${order.status==='queued_iiko'?'<p>Заказ сохранён. Передадим его на кассу, когда она будет онлайн. Оплата при получении.</p>':''}
     ${order.status==='iiko_expired'?'<p>Касса не смогла принять заказ вовремя. Выбери другое время выдачи.</p>':''}
     ${order.status==='iiko_failed'?'<p>Оформи новый заказ или обратись в кафе.</p>':''}
     ${order.cancelReason?`<p>Причина отмены: ${escapeText(order.cancelReason)}</p>`:''}
