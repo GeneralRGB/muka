@@ -926,11 +926,13 @@ function orderCard(order){
 function updateOrderView(){
   const target=$('#guest-order-list')
   if(!target)return
-  const orders=accountMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
+  const savedOrders=accountMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
+  const orders=serverMode&&iikoMode?savedOrders.filter(order=>order.managedByIiko===true):savedOrders
   const current=orders.filter(order=>order.id&&(['new','accepted','awaiting_iiko'].includes(order.status)||(order.managedByIiko&&order.status==='ready')||(order.status==='awaiting_payment'&&order.paymentState!=='expired')))
   const history=orders.filter(order=>!current.includes(order))
   const html='<h3>Текущие</h3>'+(current.map(orderCard).join('')||'<p>Активных заказов нет.</p>')+
-    '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||'<p>Здесь появятся готовые, отменённые и пробные заказы.</p>')
+    '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||
+      (serverMode&&iikoMode?'<p>Здесь появятся завершённые и отменённые заказы.</p>':'<p>Здесь появятся готовые, отменённые и пробные заказы.</p>'))
   if(target.dataset.rendered!==html){
     target.innerHTML=html
     target.dataset.rendered=html
