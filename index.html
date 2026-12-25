@@ -28,6 +28,7 @@ html{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}strong{font-we
 .profile-welcome h2{margin:4px 0}
 .profile-welcome p{margin:6px auto 10px;max-width:27ch;line-height:1.35}
 .profile-form>p:first-child{margin-top:0}
+#checkout-submit[hidden],#checkout-current-order[hidden]{display:none}
 </style><header><strong onclick="start()">Мука</strong><span class="cafe-address">Ильинские Луга,<br> Архангельская улица, 10</span></header><main></main><nav></nav><script id="catalog" type="application/json">
 {
   "products": [
@@ -438,7 +439,7 @@ const telegramMode=!!document.querySelector('meta[name="muka-telegram-auth"]')
 const localProfileMode=!!document.querySelector('meta[name="muka-local-profile"]')
 const accountMode=telegramMode||localProfileMode
 const tochkaMode=!!document.querySelector('meta[name="muka-tochka"]')
-let accountOrders=[], confirmation, confirmationVisual, notificationsAllowed
+let accountOrders=[], confirmation, confirmationVisual, notificationsAllowed, blockedOrderId
 let guestProfile, profileLoadError='', profileReturn=1
 
 async function loadGuestProfile(){
@@ -562,7 +563,7 @@ async function orderRequest(path,body,timeout){
   }
   const response=await fetch(path,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)})
   const data=await response.json()
-  if(!response.ok)throw Object.assign(Error(data.error??'Запрос не выполнен.'),{status:response.status})
+  if(!response.ok)throw Object.assign(Error(data.error??'Запрос не выполнен.'),{status:response.status,code:data.code,orderId:data.orderId})
   return data
 }
 const cost=a=>a.reduce((s,i)=>s+Math.round(P[i]*100),0)/100,list=a=>a.map(i=>N[i]+(i>=28?' '+W[i]+' мл':'')).join(', '),parts=()=>Object.keys(q).flatMap(i=>Array(q[i]).fill(+i))
@@ -876,7 +877,9 @@ function cart(){
   <section><h3>Где получить?</h3><b>Здесь, в кафе</b>${tabs(names,d.pack||0,'pack')}<button type="button" disabled class="a">Доставка · в планах</button></section>
   ${iikoMode&&!accountMode?`<section><label>Телефон для заказа<input id="order-phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00" maxlength="24" required></label></section>`:''}
   ${tochkaMode?`<section><label>Электронная почта для чека<input id="receipt-email" type="email" autocomplete="email" maxlength="254" required></label></section>`:''}
-  <div class="bill"><small id="order-status" role="status">${iikoMode?'Оплата при получении':telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small><button class=m>${tochkaMode?'Перейти к оплате':'Оформить'} · ${total()} ₽</button></div></form>`
+  <div class="bill"><small id="order-status" role="status">${iikoMode?'Оплата при получении':telegramMode?'Заказ будет сохранён в твоём аккаунте Telegram':serverMode?'Локальный прогон · заказ появится на экране кухни':'Демо · заказ сохраняется на устройстве'}</small>
+  <button id="checkout-submit" class=m>${tochkaMode?'Перейти к оплате':'Оформить'} · ${total()} ₽</button>
+  <button id="checkout-current-order" type="button" class=m hidden onclick="go(5)">Посмотреть текущий заказ</button></div></form>`
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
@@ -923,12 +926,35 @@ function orderCard(order){
     <b>${order.status==='cancelled'?'Сумма заказа':'Итого'} ${escapeText(order.total)} ₽</b></section>`
 }
 
+function isActiveOrder(order){
+  return order.id&&(['new','accepted','awaiting_iiko'].includes(order.status)||
+    (order.managedByIiko&&order.status==='ready')||
+    (order.status==='awaiting_payment'&&order.paymentState!=='expired'))
+}
+
+function updateCheckoutAvailability(){
+  if(!accountMode||page!==3||submitting)return
+  const submit=$('#checkout-submit'), current=$('#checkout-current-order'), status=$('#order-status')
+  if(!submit||!current||!status)return
+  const activeId=blockedOrderId??accountOrders.find(isActiveOrder)?.id
+  const wasBlocked=submit.hidden
+  submit.hidden=Boolean(activeId)
+  submit.disabled=Boolean(activeId)
+  current.hidden=!activeId
+  if(activeId){
+    if(!wasBlocked)status.dataset.checkoutMessage=status.textContent
+    status.textContent='У тебя уже есть активный заказ №'+activeId+'.'
+  }else if(wasBlocked){
+    status.textContent=status.dataset.checkoutMessage??''
+  }
+}
+
 function updateOrderView(){
   const target=$('#guest-order-list')
   if(!target)return
   const savedOrders=accountMode?accountOrders:(d.guestOrders??[]).filter(entry=>serverMode||!entry.receipt).map(entry=>entry.order)
   const orders=serverMode&&iikoMode?savedOrders.filter(order=>order.managedByIiko===true):savedOrders
-  const current=orders.filter(order=>order.id&&(['new','accepted','awaiting_iiko'].includes(order.status)||(order.managedByIiko&&order.status==='ready')||(order.status==='awaiting_payment'&&order.paymentState!=='expired')))
+  const current=orders.filter(isActiveOrder)
   const history=orders.filter(order=>!current.includes(order))
   const html='<h3>Текущие</h3>'+(current.map(orderCard).join('')||'<p>Активных заказов нет.</p>')+
     '<h3>Прошлые</h3>'+(history.map(orderCard).join('')||
@@ -940,14 +966,16 @@ function updateOrderView(){
 }
 
 async function refreshGuestOrders(){
-  if(!serverMode||page!==5||refreshingOrders)return
+  if(!serverMode||refreshingOrders||(page!==5&&!(accountMode&&page===3))||submitting)return
   const receipts=(d.guestOrders??[]).map(entry=>entry.receipt).filter(Boolean)
   if(!accountMode&&!receipts.length)return
   refreshingOrders=true
   try{
     const result=await orderRequest('/api/order-history',accountMode?{}:{receipts},6000)
-    if(accountMode)accountOrders=result
-    else{
+    if(accountMode){
+      accountOrders=result
+      blockedOrderId=undefined
+    }else{
       const orders=new Map(result.map(entry=>[entry.receipt,entry.order]))
       for(const entry of d.guestOrders){
         if(orders.has(entry.receipt))entry.order=orders.get(entry.receipt)
@@ -955,6 +983,7 @@ async function refreshGuestOrders(){
       save()
     }
     if(page===5){updateOrderView();$('#guest-order-notice').textContent=''}
+    updateCheckoutAvailability()
   }catch(error){
     if(accountMode&&error.status===401){accountOrders=[];updateOrderView()}
     if(page===5)$('#guest-order-notice').textContent=telegramMode&&!(error instanceof TypeError)&&error.name==='Error'
@@ -967,6 +996,10 @@ async function checkout(event){
   event.preventDefault()
   const date=$('#date')?.value,time=$('#time')?.value
   if(submitting||!d.bag.length)return
+  if(accountMode&&(blockedOrderId||accountOrders.some(isActiveOrder))){
+    updateCheckoutAvailability()
+    return
+  }
   if(d.timing&&!slots(date).includes(time)){render();$('#order-status').textContent='Выбранное время прошло. Выбери другое.';return}
   const when=d.timing?date+'T'+time:null
   const pack=d.pack||0
@@ -1010,12 +1043,18 @@ async function checkout(event){
     go(iikoMode||data.status==='awaiting_payment'?5:4)
     if(data.paymentLink)openPayment(data.paymentLink)
   }catch(error){
-    status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
+    if(error.code==='ACTIVE_ORDER')blockedOrderId=error.orderId
+    else status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
     if(error.status===409){delete d.pendingOrder;save()}
     if(error.status===428){guestProfile=null;render()}
     if(error.status===422&&d.timing&&!slots(date).includes(time)){render();$('#order-status').textContent=error.message}
   }
-  finally{submitting=false;locked.forEach(el=>{el.inert=false})}
+  finally{
+    submitting=false
+    locked.forEach(el=>{el.inert=false})
+    updateCheckoutAvailability()
+    if(page===5||blockedOrderId)refreshGuestOrders()
+  }
 }
 function render(){
   clearInterval(orderPoll)
@@ -1049,6 +1088,11 @@ function render(){
     updateOrderView()
     refreshGuestOrders()
     orderPoll=setInterval(refreshGuestOrders,3000)
+  }
+  if(page===3&&accountMode){
+    updateCheckoutAvailability()
+    refreshGuestOrders()
+    orderPoll=setInterval(refreshGuestOrders,5000)
   }
   if(page===1)controls()
 }
