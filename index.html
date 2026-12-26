@@ -441,6 +441,7 @@ const localProfileMode=!!document.querySelector('meta[name="muka-local-profile"]
 const accountMode=telegramMode||localProfileMode
 const tochkaMode=!!document.querySelector('meta[name="muka-tochka"]')
 let accountOrders=[], confirmation, confirmationVisual, notificationsAllowed, blockedOrderId
+let availability=catalog.availability??{bases:[],drinks:[],addons:{}}, availabilityLoading=false
 let guestProfile, profileLoadError='', profileReturn=1
 
 async function loadGuestProfile(){
@@ -711,6 +712,37 @@ if(!a.length)say("Начнём заново?","hi");else if(oven)$("#fx").innerH
 const B=(s,f,k='m')=>`<button type="button" class="${k}" onclick="${f}">${s}</button>`,pic=a=>`<svg class="pic" viewBox="0 0 130 90">${a.length===1?G(9,2,1.12,food(a[0])):G(-4,-49,.36,plate(a))}</svg>`,tabs=(a,j,f)=>'<div class="tabs">'+a.map((n,i)=>B(n,f+'('+i+')',i===j?'on':'')).join('')+'</div>',grid=(a,k='')=>'<div class="grid '+k+'">'+a.join('')+'</div>'
 const ingredientGroups=[[0,1,2,3,4],[6,7,8,9,10],[11,12,13,14,15,16,17],[18,20],drinkGroups.map(a=>a[0])]
 function iikoGroups(base){return catalog.iiko?.bases[base]??[]}
+function stoppedParts(ids){
+  const base=ids.find(id=>Object.hasOwn(catalog.iiko?.bases??{},id))
+  const blocked=[...availability.bases,...availability.drinks,...(availability.addons[base]??[])]
+  return ids.filter(id=>blocked.includes(id))
+}
+function removeStoppedParts(){
+  for(const id of stoppedParts(parts()))delete q[id]
+  save();render()
+}
+function updateCartStopNotice(){
+  const notice=$('#cart-stop-list')
+  if(!notice)return
+  const stopped=[...new Set(d.bag.flatMap(item=>stoppedParts(item.a)))].map(id=>N[id])
+  notice.textContent=stopped.length?'Сейчас недоступно: '+stopped.join(', ')+'. Измени состав заказа.':''
+  notice.hidden=!stopped.length
+}
+async function refreshStopList(){
+  if(!serverMode||!iikoMode||availabilityLoading||document.hidden||![1,3].includes(page))return
+  availabilityLoading=true
+  try{
+    const response=await fetch('/api/availability',{cache:'no-store',signal:AbortSignal.timeout(6000)})
+    if(!response.ok)return
+    const next=await response.json()
+    if(JSON.stringify(next)===JSON.stringify(availability))return
+    availability=next
+    if(page===1&&$('#choices'))controls()
+    if(page===3)updateCartStopNotice()
+  }catch{
+    // Keep the last known list during a temporary connection failure.
+  }finally{availabilityLoading=false}
+}
 function validIikoParts(ids){
   if(!iikoMode)return true
   const bases=ids.filter(id=>Object.hasOwn(catalog.iiko.bases,id))
@@ -776,8 +808,8 @@ function selectBase(id){
   $(`[data-base-id="${id}"]`)?.focus({preventScroll:true})
 }
 function item(id){
-  const variants=drinkGroups.find(a=>a[0]===id)
-  const i=sizes[id]??id, n=q[i]||0
+  const variants=drinkGroups.find(a=>a[0]===id)?.filter(value=>!availability.drinks.includes(value))
+  const i=variants?.includes(sizes[id])?sizes[id]:variants?.[0]??id, n=q[i]||0
   return `<article>${pic([i])}<b>${N[id].startsWith('Бамбл')?'Бамбл':N[id]}</b>
   ${variants?.length>1?`<select aria-label="Объём и вкус" onchange="sizes[${id}]=+this.value;controls()">${variants.map(v=>`<option value="${v}" ${v===i?'selected':''}>${N[v].startsWith('Бамбл')?N[v].slice(8)+' · ':''}${W[v]} мл${q[v]?' · в заказе '+q[v]:''}</option>`).join('')}</select>`:`<small>${i>=28?W[i]+' мл':(portions[i]?portions[i]+' · ':'')+W[i]+' г'}</small>`}
   <div class=r><b>${P[i]} ₽</b>${n?B('−','change('+i+',-1)','')+n:''}${B('+','change('+i+',1)','on')}</div></article>`
@@ -787,14 +819,18 @@ function controls(){
   let ids=ingredientGroups[t]
   if(iikoMode&&t<4){
     const base=parts().find(id=>Object.hasOwn(catalog.iiko.bases,id))
-    ids=t===0?ids.filter(id=>Object.hasOwn(catalog.iiko.bases,id)):
-      ids.filter(id=>iikoGroups(base).some(group=>Object.hasOwn(group.addons,id)))
+    ids=t===0?ids.filter(id=>Object.hasOwn(catalog.iiko.bases,id)&&!availability.bases.includes(id)):
+      ids.filter(id=>iikoGroups(base).some(group=>Object.hasOwn(group.addons,id))&&!(availability.addons[base]??[]).includes(id))
+  }else if(iikoMode){
+    ids=ids.filter(id=>drinkGroups.find(group=>group[0]===id)?.some(value=>!availability.drinks.includes(value)))
   }
   $('#choices').innerHTML=tabs(groups,t,'choose')+(t===0?'<p class="base-hint">Выберите одну основу</p>':'')+(ids.length?grid(ids.map(t===0?baseCard:item),t===0?'base-grid':''):
     '<p class="grid">'+(t>0&&t<4&&!parts().some(id=>Object.hasOwn(catalog.iiko.bases,id))?'Сначала выбери основу завтрака.':'В этом разделе пока нет позиций.')+'</p>')
   $('#choices .tabs').scrollLeft=left
   $('#choices .grid').scrollTop=old
-  $('#sum').innerHTML=parts().length?B((editing?'Сохранить · ':'В корзину · ')+cost(parts())+' ₽','commit()')+B('Очистить','q={};save();render()','l'):'<small>Добавь ингредиенты к завтраку</small>'
+  const unavailable=stoppedParts(parts()).length
+  $('#sum').innerHTML=unavailable?B('Убрать недоступные позиции','removeStoppedParts()'):
+    parts().length?B((editing?'Сохранить · ':'В корзину · ')+cost(parts())+' ₽','commit()')+B('Очистить','q={};save();render()','l'):'<small>Добавь ингредиенты к завтраку</small>'
 }
 function choose(i){t=i;controls();$('#choices .grid').scrollTop=0;$('.tabs .on').scrollIntoView({block:'nearest',inline:'center'})}
 function go(i){
@@ -837,7 +873,7 @@ function cartLabel(){
 function modify(i){editing=d.bag[i];q={};editing.a.forEach(v=>{if(ingredientGroups.some(g=>g.includes(v))||drinkGroups.some(g=>g.includes(v)))q[v]=(q[v]||0)+1});keepOneBase();t=0;go(1)}
 function commit(){
   const a=parts()
-  if(!a.length||!validIikoParts(a))return
+  if(!a.length||!validIikoParts(a)||stoppedParts(a).length)return
   if(editing&&d.bag.includes(editing)){delete editing.preset;editing.a=a}
   else{
     if(d.bag.length>=limits.lines){say('В корзине уже 30 блюд.','think');return}
@@ -875,7 +911,7 @@ function cart(){
   const minute=hours*60+minutes
   const preorder=serverMode&&iikoMode&&(minute<settings.open||minute>=settings.dispatchClose)
   return '<h2>Корзина</h2>'+profileCard()+d.bag.map((x,i)=>`<section class="cart-item"><div class=r>${pic(x.a)}<div><b>${R[x.preset]?.[0]||'Свой завтрак'}</b><br><small>${list(x.a)}</small></div></div><div class=r><b>${cost(x.a)*x.qty} ₽</b><div class=r>${B('−','qty('+i+',-1)','')}${x.qty}<button type="button" class="on" onclick="qty(${i},1)" aria-label="Добавить порцию" ${x.qty>=limits.portions?'disabled':''}>+</button></div></div>${x.preset===undefined?B('Изменить состав','modify('+i+')','l'):''}</section>`).join('')+
-  `<form onsubmit="checkout(event)"><section><h3>Когда приготовить?</h3>
+  `<form onsubmit="checkout(event)"><section><p id="cart-stop-list" role="status" hidden></p><h3>Когда приготовить?</h3>
   <p><small>Выдаём заказы с 09:00 до 17:00</small></p>
   ${tabs(['Как можно скорее','Ко времени'],d.timing||0,'timing')}
   ${d.timing?`<label>Дата<input id="date" type="date" min="${day()}" max="${day(7)}" value="${date}" required onchange="if(this.validity.valid)setCheckoutOption('date',this.value)"></label>
@@ -889,7 +925,7 @@ function cart(){
 }
 function timing(i){setCheckoutOption('timing',i)}
 function pack(i){setCheckoutOption('pack',i)}
-const orderStatusLabels={queued_iiko:'Предзаказ сохранён',iiko_expired:'Время предзаказа истекло',awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
+const orderStatusLabels={queued_iiko:'Предзаказ сохранён',iiko_expired:'Время предзаказа истекло',iiko_unavailable:'Позиции недоступны',awaiting_iiko:'Передаём заказ на кассу',iiko_failed:'Касса не приняла заказ',new:'Заказ получен',accepted:'Принят кухней',ready:'Готов к получению',completed:'Завершён',cancelled:'Отменён кухней',demo:'Демозаказ'}
 let orderPoll, refreshingOrders=false
 const escapeText=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
 
@@ -926,6 +962,7 @@ function orderCard(order){
     <p>${escapeText(order.when).replace('T',' в ')} · ${names[order.pack]??''}</p>
     ${dishes.length?`<ul>${dishes.map(item=>`<li><b>${escapeText(item.qty)} × ${escapeText(item.name)}</b><br><small>${escapeText(item.ingredients.join(', '))}</small></li>`).join('')}</ul>`:''}
     ${order.status==='iiko_expired'?'<p>Касса не смогла принять заказ вовремя. Выбери другое время выдачи.</p>':''}
+    ${order.status==='iiko_unavailable'?'<p>Часть заказа попала в стоп-лист. Собери новый заказ из доступных позиций.</p>':''}
     ${order.status==='iiko_failed'?'<p>Оформи новый заказ или обратись в кафе.</p>':''}
     ${order.cancelReason?`<p>Причина отмены: ${escapeText(order.cancelReason)}</p>`:''}
     ${order.status==='cancelled'&&paymentLabels[order.paymentState]?`<p>${paymentLabels[order.paymentState]}</p>`:''}
@@ -1003,6 +1040,10 @@ async function checkout(event){
   event.preventDefault()
   const date=$('#date')?.value,time=$('#time')?.value
   if(submitting||!d.bag.length)return
+  if(d.bag.some(item=>stoppedParts(item.a).length)){
+    updateCartStopNotice()
+    return
+  }
   if(accountMode&&(blockedOrderId||accountOrders.some(isActiveOrder))){
     updateCheckoutAvailability()
     return
@@ -1053,6 +1094,7 @@ async function checkout(event){
     if(error.code==='ACTIVE_ORDER')blockedOrderId=error.orderId
     else status.textContent=error.status||error.name==='Error'?error.message:'Ответ не получен. Нажми «Оформить» ещё раз.'
     if(error.status===409){delete d.pendingOrder;save()}
+    if(error.code==='IIKO_STOP_LIST')void refreshStopList()
     if(error.status===428){guestProfile=null;render()}
     if(error.status===422&&d.timing&&!slots(date).includes(time)){render();$('#order-status').textContent=error.message}
   }
@@ -1101,7 +1143,9 @@ function render(){
     refreshGuestOrders()
     orderPoll=setInterval(refreshGuestOrders,5000)
   }
+  if(page===3)updateCartStopNotice()
   if(page===1)controls()
+  if(page===1||page===3)void refreshStopList()
 }
 history.replaceState({page},'')
 window.addEventListener('popstate',e=>{page=e.state?.page||1;render();$('main').scrollTop=0})
@@ -1109,8 +1153,10 @@ document.addEventListener('click',e=>{
   if(e.target.closest('.dog'))say('Рада тебя видеть!','happy')
   if(e.target.closest('button'))tg?.HapticFeedback?.impactOccurred?.('light')
 })
-if(serverMode)loadGuestProfile()
-else{
+if(serverMode){
+  loadGuestProfile()
+  if(iikoMode)setInterval(refreshStopList,15000)
+}else{
   guestProfile=d.previewProfile??null
   render()
 }
